@@ -57,4 +57,40 @@
   <data name="BitEditorInvalidNumericWidth" xml:space="preserve"><value>Virheellinen numeron bittimäärä.</value></data>
   <data name="BitEditorNamedValueFormat" xml:space="preserve"><value>{0} ({1})</value></data>
   <data name="BitEditorInvalidBitString" xml:space="preserve"><value>Virheellinen bittijono.</value></data>
+  <data name="TextDiffOriginalTitle" xml:space="preserve">
+    <value>Alkuperäinen teksti</value>
+  </data>
+  <data name="TextDiffChangedTitle" xml:space="preserve">
+    <value>Muutettu teksti</value>
+  </data>
+  <data name="TextDiffIdentical" xml:space="preserve">
+    <value>Syötteet ovat samat.</value>
+  </data>
+  <data name="TextDiffComparison" xml:space="preserve">
+    <value>Vertailu</value>
+  </data>
+  <data name="TextDiffInvalidOriginalHex" xml:space="preserve">
+    <value>Alkuperäinen: anna kokonaisia heksadesimaalitavuja (esimerkiksi 01 AB FF).</value>
+  </data>
+  <data name="TextDiffInvalidChangedHex" xml:space="preserve">
+    <value>Muutettu: anna kokonaisia heksadesimaalitavuja (esimerkiksi 01 AB FF).</value>
+  </data>
+  <data name="TextDiffInvalidInputHex" xml:space="preserve">
+    <value>Syöte: anna kokonaisia heksadesimaalitavuja (esimerkiksi 01 AB FF).</value>
+  </data>
+  <data name="TextDiffComparisonTooLarge" xml:space="preserve">
+    <value>Vertailu on liian suuri. Vertaa pienempiä osia syötteestä.</value>
+  </data>
+  <data name="TextDiffByteOffset" xml:space="preserve">
+    <value>Tavusiirtymä 0x{0:X8}</value>
+  </data>
+  <data name="TextDiffRestoreFailed" xml:space="preserve">
+    <value>Tallennetun vertailun palauttaminen epäonnistui: {0}</value>
+  </data>
+  <data name="TextDiffSaveFailed" xml:space="preserve">
+    <value>Vertailun tallentaminen epäonnistui: {0}</value>
+  </data>
+  <data name="TextDiffStorageRequired" xml:space="preserve">
+    <value>Rekisteröi IGXLocalStorage vertailujen tallentamista varten.</value>
+  </data>
 </root>

@@ -34,11 +34,11 @@ SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
 <div class="gx-diff-toolbar">
     <label class="form-check form-switch">
         <input class="form-check-input" type="checkbox" checked="@Hex" @onchange="ChangeHexAsync" />
-        Hex
+        @Properties.Resources.Hex
     </label>
     @if (Save)
     {
-        <button type="button" class="btn btn-secondary" disabled="@_saving" @onclick="PersistAsync">Save</button>
+        <button type="button" class="btn btn-secondary" disabled="@_saving" @onclick="PersistAsync">@Properties.Resources.Save</button>
     }
 </div>
 <div class="input-container">
@@ -67,9 +67,9 @@ else if (_comparison != null)
 {
     @if (_comparison.Identical)
     {
-        <div class="alert alert-success gx-diff-identical" role="status">The two inputs are identical.</div>
+        <div class="alert alert-success gx-diff-identical" role="status">@Properties.Resources.TextDiffIdentical</div>
     }
-    <div class="diff-container" aria-label="Comparison">
+    <div class="diff-container" aria-label="@Properties.Resources.TextDiffComparison">
         <div class="diff-box">
             <h5>@OriginalTitle</h5>
             @((MarkupString)_comparison.OriginalHtml)

@@ -25,6 +25,7 @@
 // SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
 // --------------------------------------------------------------------------
 
+using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -34,15 +35,26 @@ namespace Gurux.UI.Components.TestDiff;
 /// <summary>Compares text tokens or parsed bytes without allocating a quadratic matrix.</summary>
 internal static class GXTextDiffEngine
 {
-    // Bound UI-thread work for adversarial/repetitive inputs, not just memory use.
+    /// <summary>Limits token-pair comparisons to bound processing time for repetitive inputs.</summary>
     private const long MaximumWork = 20_000_000;
 
+    /// <summary>Contains encoded comparison markup and the equality result for the selected mode.</summary>
+    /// <param name="OriginalHtml">HTML showing removed tokens in the original input.</param>
+    /// <param name="ChangedHtml">HTML showing added tokens in the changed input.</param>
+    /// <param name="Identical">Whether the inputs are equal as text or parsed bytes.</param>
     internal sealed record Result(string OriginalHtml, string ChangedHtml, bool Identical);
 
+    /// <summary>Highlights changed words or bytes while preserving whitespace in text mode.</summary>
+    /// <param name="original">Original input; null is treated as empty.</param>
+    /// <param name="changed">Changed input; null is treated as empty.</param>
+    /// <param name="hex">Whether to parse hexadecimal bytes instead of comparing words.</param>
+    /// <returns>Encoded markup for both inputs and their equality result.</returns>
+    /// <exception cref="FormatException">Hexadecimal input contains incomplete or invalid bytes.</exception>
+    /// <exception cref="InvalidOperationException">The comparison exceeds the processing limit.</exception>
     internal static Result Compare(string? original, string? changed, bool hex)
     {
-        string[] left = hex ? HexTokens(original, "Original") : Words(original);
-        string[] right = hex ? HexTokens(changed, "Changed") : Words(changed);
+        string[] left = hex ? HexTokens(original, Properties.Resources.TextDiffInvalidOriginalHex) : Words(original);
+        string[] right = hex ? HexTokens(changed, Properties.Resources.TextDiffInvalidChangedHex) : Words(changed);
         var (leftFlags, rightFlags) = Differences(left, right);
         return new Result(
             Render(original, left, leftFlags, "gx-diff-removed", hex),
@@ -51,26 +63,52 @@ internal static class GXTextDiffEngine
                 : string.Equals(original ?? "", changed ?? "", StringComparison.Ordinal));
     }
 
-    internal static string NormalizeHex(string? value) => string.Join(" ", HexTokens(value, "Input"));
+    /// <summary>Formats hexadecimal input as uppercase byte pairs separated by spaces.</summary>
+    /// <param name="value">Hexadecimal input; null or whitespace is treated as empty.</param>
+    /// <returns>Normalized byte pairs, or an empty string when no bytes are supplied.</returns>
+    /// <exception cref="FormatException">The input contains incomplete or invalid bytes.</exception>
+    internal static string NormalizeHex(string? value) => string.Join(" ", HexTokens(value, Properties.Resources.TextDiffInvalidInputHex));
 
-    private static string[] HexTokens(string? value, string side)
+    /// <summary>Parses compact or separated hexadecimal bytes with optional 0x prefixes.</summary>
+    /// <param name="value">Bytes separated by whitespace, colons or hyphens, or compact bytes.</param>
+    /// <param name="errorMessage">Complete localized message to report for malformed input.</param>
+    /// <returns>One uppercase hexadecimal token per parsed byte.</returns>
+    /// <exception cref="FormatException">A token is empty after its prefix or contains invalid byte pairs.</exception>
+    private static string[] HexTokens(string? value, string errorMessage)
     {
-        if (string.IsNullOrWhiteSpace(value)) return [];
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return [];
+        }
         var bytes = new List<byte>();
         foreach (string part in Regex.Split(value.Trim(), @"[\s:\-]+"))
         {
-            if (part.Length == 0) continue;
+            if (part.Length == 0)
+            {
+                continue;
+            }
             string digits = part.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? part[2..] : part;
             if (digits.Length == 0 || digits.Length % 2 != 0 || digits.Any(c => !Uri.IsHexDigit(c)))
-                throw new FormatException($"{side}: enter complete hexadecimal bytes (for example 01 AB FF).");
+            {
+                throw new FormatException(errorMessage);
+            }
             bytes.AddRange(Convert.FromHexString(digits));
         }
         return bytes.Select(b => b.ToString("X2")).ToArray();
     }
 
+    /// <summary>Extracts non-whitespace tokens without changing their text or order.</summary>
+    /// <param name="value">Text to tokenize; null is treated as empty.</param>
+    /// <returns>The words used to align the two inputs.</returns>
     private static string[] Words(string? value) =>
         Regex.Matches(value ?? "", @"\S+").Select(m => m.Value).ToArray();
 
+    /// <summary>Marks unmatched tokens by recursively aligning the longest common contiguous blocks.</summary>
+    /// <param name="left">Tokens from the original input.</param>
+    /// <param name="right">Tokens from the changed input.</param>
+    /// <returns>Flags indicating removed tokens on the left and added tokens on the right.</returns>
+    /// <exception cref="InvalidOperationException">Token-pair comparisons exceed <see cref="MaximumWork"/>.</exception>
+    /// <remarks>Uses two working rows instead of allocating a matrix for all token pairs.</remarks>
     private static (bool[] Left, bool[] Right) Differences(string[] left, string[] right)
     {
         var leftFlags = Enumerable.Repeat(true, left.Length).ToArray();
@@ -92,11 +130,16 @@ internal static class GXTextDiffEngine
                 leftFlags[--le] = false;
                 rightFlags[--re] = false;
             }
-            if (l == le || r == re) continue;
+            if (l == le || r == re)
+            {
+                continue;
+            }
             // Longest contiguous common block, using two rows of working storage.
             work += (long)(le - l) * (re - r);
             if (work > MaximumWork)
-                throw new InvalidOperationException("Comparison is too large. Compare smaller sections of the input.");
+            {
+                throw new InvalidOperationException(Properties.Resources.TextDiffComparisonTooLarge);
+            }
             var previous = new int[re - r + 1];
             var current = new int[previous.Length];
             int best = 0, bestL = l, bestR = r;
@@ -105,7 +148,10 @@ internal static class GXTextDiffEngine
                 Array.Clear(current);
                 for (int j = r; j < re; ++j)
                 {
-                    if (left[i] != right[j]) continue;
+                    if (left[i] != right[j])
+                    {
+                        continue;
+                    }
                     int length = current[j - r + 1] = previous[j - r] + 1;
                     if (length > best)
                     {
@@ -116,7 +162,10 @@ internal static class GXTextDiffEngine
                 }
                 (previous, current) = (current, previous);
             }
-            if (best == 0) continue;
+            if (best == 0)
+            {
+                continue;
+            }
             Array.Fill(leftFlags, false, bestL, best);
             Array.Fill(rightFlags, false, bestR, best);
             pending.Push((bestL + best, le, bestR + best, re));
@@ -125,6 +174,13 @@ internal static class GXTextDiffEngine
         return (leftFlags, rightFlags);
     }
 
+    /// <summary>Encodes text and wraps differences in spans, adding byte offsets in hex mode.</summary>
+    /// <param name="text">Original text whose whitespace is preserved in text mode.</param>
+    /// <param name="tokens">Words or normalized bytes represented by the difference flags.</param>
+    /// <param name="flags">Flags identifying the tokens to highlight.</param>
+    /// <param name="differenceClass">CSS class applied to highlighted tokens.</param>
+    /// <param name="hex">Whether to render byte rows with hexadecimal offsets.</param>
+    /// <returns>HTML safe for rendering as markup.</returns>
     private static string Render(string? text, string[] tokens, bool[] flags, string differenceClass, bool hex)
     {
         var html = new StringBuilder();
@@ -134,13 +190,17 @@ internal static class GXTextDiffEngine
             {
                 if (i % 16 == 0)
                 {
-                    if (i != 0) html.Append('\n');
+                    if (i != 0)
+                    {
+                        html.Append('\n');
+                    }
                     html.Append("<span class=\"gx-diff-offset\" aria-hidden=\"true\">")
                         .Append(i.ToString("X8")).Append("  </span>");
                 }
                 html.Append("<span class=\"").Append(flags[i] ? differenceClass : "gx-diff-equal")
                     .Append("\" data-offset=\"").Append(i.ToString("X8"))
-                    .Append("\" title=\"Offset 0x").Append(i.ToString("X8"))
+                    .Append("\" title=\"").Append(WebUtility.HtmlEncode(string.Format(
+                        CultureInfo.CurrentCulture, Properties.Resources.TextDiffByteOffset, i)))
                     .Append("\">").Append(tokens[i]).Append("</span> ");
             }
         }
@@ -150,9 +210,15 @@ internal static class GXTextDiffEngine
             foreach (Match token in Regex.Matches(text ?? "", @"\S+|\s+"))
             {
                 bool different = !char.IsWhiteSpace(token.Value[0]) && flags[index++];
-                if (different) html.Append("<span class=\"").Append(differenceClass).Append("\">");
+                if (different)
+                {
+                    html.Append("<span class=\"").Append(differenceClass).Append("\">");
+                }
                 html.Append(WebUtility.HtmlEncode(token.Value));
-                if (different) html.Append("</span>");
+                if (different)
+                {
+                    html.Append("</span>");
+                }
             }
         }
         return html.ToString();

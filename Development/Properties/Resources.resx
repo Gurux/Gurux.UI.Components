@@ -246,4 +246,40 @@
   <data name="BitEditorInvalidNumericWidth" xml:space="preserve"><value>Invalid numeric width.</value></data>
   <data name="BitEditorNamedValueFormat" xml:space="preserve"><value>{0} ({1})</value></data>
   <data name="BitEditorInvalidBitString" xml:space="preserve"><value>Invalid bit-string.</value></data>
+  <data name="TextDiffOriginalTitle" xml:space="preserve">
+    <value>Original text</value>
+  </data>
+  <data name="TextDiffChangedTitle" xml:space="preserve">
+    <value>Changed text</value>
+  </data>
+  <data name="TextDiffIdentical" xml:space="preserve">
+    <value>The two inputs are identical.</value>
+  </data>
+  <data name="TextDiffComparison" xml:space="preserve">
+    <value>Comparison</value>
+  </data>
+  <data name="TextDiffInvalidOriginalHex" xml:space="preserve">
+    <value>Original: enter complete hexadecimal bytes (for example 01 AB FF).</value>
+  </data>
+  <data name="TextDiffInvalidChangedHex" xml:space="preserve">
+    <value>Changed: enter complete hexadecimal bytes (for example 01 AB FF).</value>
+  </data>
+  <data name="TextDiffInvalidInputHex" xml:space="preserve">
+    <value>Input: enter complete hexadecimal bytes (for example 01 AB FF).</value>
+  </data>
+  <data name="TextDiffComparisonTooLarge" xml:space="preserve">
+    <value>Comparison is too large. Compare smaller sections of the input.</value>
+  </data>
+  <data name="TextDiffByteOffset" xml:space="preserve">
+    <value>Offset 0x{0:X8}</value>
+  </data>
+  <data name="TextDiffRestoreFailed" xml:space="preserve">
+    <value>Unable to restore the saved comparison: {0}</value>
+  </data>
+  <data name="TextDiffSaveFailed" xml:space="preserve">
+    <value>Unable to save the comparison: {0}</value>
+  </data>
+  <data name="TextDiffStorageRequired" xml:space="preserve">
+    <value>Register IGXLocalStorage to save comparisons.</value>
+  </data>
 </root>
