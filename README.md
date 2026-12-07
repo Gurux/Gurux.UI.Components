@@ -63,6 +63,7 @@ partial class. Code-built components document their class in the existing `.cs` 
 | [GXMenuBar](Development/GXMenuBar.razor.cs) | Locations, menu IDs, dropdown commands and navigation guards |
 | [GXMenuControl](Development/GXMenuControl.razor.cs) | Declarative dropdowns and policy checks |
 | [GXTabControl](Development/Tab/GXTabControl.razor.cs) | Persistent tab selection |
+| [GXTextDiff](Development/TestDiff/GXTextDiff.razor.cs) | Text and hexadecimal byte comparison, offsets, binding and optional saved input |
 | [GXTemplateTokenEditor](Development/TemplateToken/GXTemplateTokenEditor.razor.cs) | Token editing, validation and previews |
 | [GXTemplateTokenText](Development/TemplateToken/GXTemplateTokenText.razor.cs) | URL presentation tags |
 | [GXBitEditor](Development/BitEditor/GXBitEditor.razor.cs) | Bit editing, representations and virtualization |
