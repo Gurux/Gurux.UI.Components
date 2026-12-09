@@ -177,7 +177,8 @@ namespace Gurux.UI.Components
         /// Retrieves items from the provider and optionally requests rendering after a successful load.
         /// </summary>
         /// <param name="renderOnSuccess">Is UI render after success operation.</param>
-        public async Task RefreshDataAsync(bool renderOnSuccess = true)
+        /// <returns>A task completing when the latest non-cancelled provider result has been applied.</returns>
+        public virtual async Task RefreshDataAsync(bool renderOnSuccess = true)
         {
             _cts?.Cancel();
             _cts = new CancellationTokenSource();

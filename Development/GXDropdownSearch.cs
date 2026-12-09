@@ -36,6 +36,7 @@ namespace Gurux.UI.Components
     /// <summary>
     /// Renders a typed search input with selectable suggestions and keyboard navigation.
     /// </summary>
+    /// <typeparam name="TValue">Type of the selected value and the available suggestions.</typeparam>
     public class GXDropdownSearch<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TValue>
         : GXInputDropdown<TValue>
     {
@@ -46,10 +47,33 @@ namespace Gurux.UI.Components
         public bool Immediate { get; set; }
 
         /// <summary>
-        /// Gets or sets the maximum number of suggestions shown; zero hides all suggestions.
+        /// Gets or sets the maximum number of unpaged suggestions shown; zero hides unpaged suggestions.
         /// </summary>
         [Parameter]
         public int MaxItems { get; set; } = 10;
+
+        /// <summary>Gets or sets the server page size; zero preserves the existing unpaged suggestion behavior.</summary>
+        [Parameter]
+        public int PageSize { get; set; }
+
+        /// <summary>Gets or sets whether paged requests include data belonging to all users.</summary>
+        [Parameter]
+        public bool ShowAllUserData { get; set; } = true;
+
+        /// <summary>Gets the zero-based server page currently displayed.</summary>
+        public int CurrentPage { get; private set; }
+
+        /// <summary>Gets the total result count returned by the current paged search.</summary>
+        public int TotalCount { get; private set; }
+
+        /// <summary>Gets the number of pages in the current paged search.</summary>
+        public int TotalPages => PageSize > 0 && TotalCount > 0 ? 1 + (TotalCount - 1) / PageSize : 0;
+
+        /// <summary>Search text associated with the current page, used to restart changed queries at page zero.</summary>
+        private string? _pageFilter;
+
+        /// <summary>Gets the number of suggestions visible on the current page.</summary>
+        private int VisibleItemLimit => PageSize > 0 && ItemsProvider != null ? PageSize : MaxItems;
 
         /// <summary>
         /// Gets or sets whether suggestions are shown when the search text is empty.
@@ -120,14 +144,21 @@ namespace Gurux.UI.Components
         /// <summary>
         /// Handles suggestion navigation, selection, dismissal, and restoration using keyboard shortcuts.
         /// </summary>
-        private void HandleKeyDown(KeyboardEventArgs e)
+        /// <param name="e">Key event used to select suggestions or navigate server pages.</param>
+        /// <returns>A task completing after the requested selection or page change.</returns>
+        private async Task HandleKeyDown(KeyboardEventArgs e)
         {
+            if (PageSize > 0 && e.Key is "PageDown" or "PageUp")
+            {
+                await SelectPageAsync(CurrentPage + (e.Key == "PageDown" ? 1 : -1));
+                return;
+            }
             if (e.Key is "ArrowDown" or "ArrowUp")
             {
                 BeginEdit();
                 _dismissed = false;
                 _keyboardOpen = true;
-                int count = Math.Min(_items.Count, MaxItems);
+                int count = Math.Min(_items.Count, VisibleItemLimit);
                 if (count > 0)
                 {
                     _highlightedIndex = _highlightedIndex < 0 ? (e.Key == "ArrowDown" ? 0 : count - 1) : Math.Clamp(_highlightedIndex + (e.Key == "ArrowDown" ? 1 : -1), 0, count - 1);
@@ -136,7 +167,7 @@ namespace Gurux.UI.Components
             }
             if (e.Key == "Enter")
             {
-                if (!_dismissed && _highlightedIndex >= 0 && _highlightedIndex < Math.Min(_items.Count, MaxItems))
+                if (!_dismissed && _highlightedIndex >= 0 && _highlightedIndex < Math.Min(_items.Count, VisibleItemLimit))
                 {
                     OnItemSelected(_items[_highlightedIndex]);
                 }
@@ -147,7 +178,7 @@ namespace Gurux.UI.Components
                 if (_editing && !EqualityComparer<TValue>.Default.Equals(Value, _editOriginal))
                 {
                     CurrentValue = _editOriginal;
-                    OnSelected.InvokeAsync(_editOriginal);
+                    await OnSelected.InvokeAsync(_editOriginal);
                 }
                 _editing = false;
                 _nullTextCleared = false;
@@ -202,6 +233,7 @@ namespace Gurux.UI.Components
         /// <summary>
         /// Builds the component's HTML elements, attributes, and event handlers.
         /// </summary>
+        /// <param name="builder">Renderer receiving the input, suggestions and optional page controls.</param>
         protected override void BuildRenderTree(RenderTreeBuilder builder)
         {
             if (ItemsProvider == null && Items != null)
@@ -225,7 +257,7 @@ namespace Gurux.UI.Components
             }
             bool hasSelectedItem = (ItemsProvider == null ? Items ?? _items : _items)
                 .Any(item => EqualityComparer<TValue>.Default.Equals(item, Value));
-            if (_highlightedIndex >= Math.Min(_items.Count, MaxItems))
+            if (_highlightedIndex >= Math.Min(_items.Count, VisibleItemLimit))
             {
                 _highlightedIndex = -1;
             }
@@ -235,11 +267,12 @@ namespace Gurux.UI.Components
             builder.OpenElement(seq++, "div");
             // Cancel native search-input clearing and form submission synchronously,
             // including when the Blazor event handler runs on the server.
-            builder.AddAttribute(seq++, "onfocusin", "if(event.target.tagName === 'INPUT' && !event.target.dataset.dropdownKeys){event.target.dataset.dropdownKeys='true';event.target.addEventListener('keydown',function(e){if(!e.isComposing && ['ArrowDown','ArrowUp','Enter','Escape'].includes(e.key))e.preventDefault();});}");
+            builder.AddAttribute(seq++, "onfocusin", "if(event.target.tagName === 'INPUT' && !event.target.dataset.dropdownKeys){event.target.dataset.dropdownKeys='true';event.target.addEventListener('keydown',function(e){if(!e.isComposing && ['ArrowDown','ArrowUp','Enter','Escape','PageDown','PageUp'].includes(e.key))e.preventDefault();});}");
             builder.OpenElement(seq++, "input");
             builder.AddAttribute(seq++, "placeholder", Properties.Resources.Search);
             builder.AddAttribute(seq++, "type", "search");
             builder.AddMultipleAttributes(seq++, AdditionalAttributes);
+            builder.AddAttribute(seq++, "disabled", Disabled);
             builder.AddAttribute(seq++, "role", "combobox");
             builder.AddAttribute(seq++, "aria-expanded", showMenu && _items.Count > 0 ? "true" : "false");
             builder.AddAttribute(seq++, "aria-controls", _listId);
@@ -324,10 +357,11 @@ namespace Gurux.UI.Components
                 {
                     builder.OpenElement(seq++, "div");
                     builder.AddAttribute(seq++, "class", "dropdown-menu show");
+                    builder.OpenElement(seq++, "div");
                     builder.AddAttribute(seq++, "id", _listId);
                     builder.AddAttribute(seq++, "role", "listbox");
                     int pos = 0;
-                    foreach (var item in _items.Take(MaxItems))
+                    foreach (var item in _items.Take(VisibleItemLimit))
                     {
                         builder.OpenElement(seq++, "a");
                         if (pos == _highlightedIndex || _highlightedIndex < 0 && item?.Equals(Value) == true)
@@ -358,10 +392,99 @@ namespace Gurux.UI.Components
                         builder.CloseElement(); // </dropdown-item>
                         ++pos;
                     }
+                    builder.CloseElement(); // </listbox>
+                    if (ItemsProvider != null && PageSize > 0 && TotalPages > 1)
+                    {
+                        builder.OpenElement(seq++, "div");
+                        builder.AddAttribute(seq++, "class", "dropdown-search-pagination d-flex justify-content-between");
+                        builder.OpenRegion(seq++);
+                        RenderPageButton(builder, "dropdown-search-previous", "PreviousPage", "\u2039", CurrentPage - 1, CurrentPage == 0);
+                        builder.CloseRegion();
+                        builder.OpenRegion(seq++);
+                        RenderPageButton(builder, "dropdown-search-next", "NextPage", "\u203a", CurrentPage + 1, CurrentPage >= TotalPages - 1);
+                        builder.CloseRegion();
+                        builder.CloseElement();
+                    }
                     builder.CloseElement(); // </dropdown-menu>
                 }
             }
             builder.CloseElement(); // </dropdown>         
+        }
+
+        /// <summary>Renders an accessible page control that keeps the search input focused when clicked.</summary>
+        /// <param name="builder">Renderer receiving the page control.</param>
+        /// <param name="cssClass">CSS class identifying the page direction.</param>
+        /// <param name="resourceKey">Localized accessible name of the page control.</param>
+        /// <param name="symbol">Directional symbol displayed on the control.</param>
+        /// <param name="page">Zero-based page requested by the control.</param>
+        /// <param name="disabled">Whether the requested direction has no available page.</param>
+        private void RenderPageButton(RenderTreeBuilder builder, string cssClass, string resourceKey, string symbol, int page, bool disabled)
+        {
+            builder.OpenElement(0, "button");
+            builder.AddAttribute(1, "type", "button");
+            builder.AddAttribute(2, "class", "btn btn-link " + cssClass);
+            builder.AddAttribute(3, "aria-label", Properties.Resources.ResourceManager.GetString(resourceKey));
+            builder.AddAttribute(4, "disabled", disabled);
+            builder.AddEventPreventDefaultAttribute(5, "onpointerdown", true);
+            builder.AddAttribute(6, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, () => SelectPageAsync(page)));
+            builder.AddContent(7, symbol);
+            builder.CloseElement();
+        }
+
+        /// <summary>Loads a server page without replacing the selected value.</summary>
+        /// <param name="page">Zero-based page index, clamped to the available range.</param>
+        /// <returns>A task completing when the selected page has been loaded.</returns>
+        public async Task SelectPageAsync(int page)
+        {
+            if (PageSize <= 0 || ItemsProvider == null)
+            {
+                return;
+            }
+            CurrentPage = Math.Clamp(page, 0, Math.Max(0, TotalPages - 1));
+            _highlightedIndex = -1;
+            _keyboardOpen = true;
+            _dismissed = false;
+            await RefreshDataAsync();
+        }
+
+        /// <summary>Loads a page of matching suggestions, or preserves the base loader when paging is disabled.</summary>
+        /// <param name="renderOnSuccess">Whether accepted results request a component render.</param>
+        /// <returns>A task completing after the latest non-cancelled search has been applied.</returns>
+        public override async Task RefreshDataAsync(bool renderOnSuccess = true)
+        {
+            if (PageSize <= 0 || ItemsProvider == null)
+            {
+                await base.RefreshDataAsync(renderOnSuccess);
+                return;
+            }
+            if (!string.Equals(_pageFilter ?? string.Empty, Filter ?? string.Empty, StringComparison.Ordinal))
+            {
+                CurrentPage = 0;
+                _pageFilter = Filter;
+            }
+            _cts?.Cancel();
+            _cts?.Dispose();
+            _cts = new CancellationTokenSource();
+            var token = _cts.Token;
+            var request = new GXItemsProviderRequest(CurrentPage * PageSize, PageSize, ShowAllUserData, false, null, false, Filter, token);
+            try
+            {
+                var result = await ItemsProvider(request);
+                if (token.IsCancellationRequested)
+                {
+                    return;
+                }
+                _items.Clear();
+                _items.AddRange(result.Items);
+                TotalCount = Math.Max(0, result.TotalItemCount);
+                if (renderOnSuccess)
+                {
+                    StateHasChanged();
+                }
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+            }
         }
 
         /// <summary>
@@ -391,6 +514,18 @@ namespace Gurux.UI.Components
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
             await base.OnAfterRenderAsync(firstRender);
+        }
+
+        /// <inheritdoc />
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _cts?.Cancel();
+                _cts?.Dispose();
+                _cts = null;
+            }
+            base.Dispose(disposing);
         }
     }
 }

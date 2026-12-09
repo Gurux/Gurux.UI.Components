@@ -284,4 +284,6 @@
   </data>
   <data name="RelationshipSelectedCount" xml:space="preserve"><value>{0} selected.</value></data>
   <data name="SelectionOwnerRequired" xml:space="preserve"><value>An owner callback is required for owner-managed selection.</value></data>
+  <data name="PreviousPage" xml:space="preserve"><value>Previous page</value></data>
+  <data name="NextPage" xml:space="preserve"><value>Next page</value></data>
 </root>
