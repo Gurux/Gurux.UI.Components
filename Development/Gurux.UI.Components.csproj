@@ -1,12 +1,11 @@
-<Project Sdk="Microsoft.NET.Sdk.Razor">
-
+﻿<Project Sdk="Microsoft.NET.Sdk.Razor">
     <PropertyGroup>
         <Company>Gurux Ltd</Company>
         <Authors>Gurux Ltd</Authors>
         <Copyright>Copyright (c) 1998-2026 Gurux Ltd. All rights reserved.</Copyright>
         <PackageProjectUrl>https://www.gurux.fi</PackageProjectUrl>
         <Description>Reusable Gurux UI components for web, Windows, iOS, and Android applications.</Description>
-        <Version Condition=" '$(BUILD_BUILDNUMBER)' == '' ">4.0.2611.1101-local</Version>
+        <Version Condition=" '$(BUILD_BUILDNUMBER)' == '' ">0.0.1-local</Version>
         <Version Condition=" '$(BUILD_BUILDNUMBER)' != '' ">$(BUILD_BUILDNUMBER)</Version>
         <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
         <TargetFrameworks>net11.0;net10.0</TargetFrameworks>
@@ -33,15 +32,13 @@
     <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
         <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.15" IsImplicitlyDefined="true" />
         <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.15" IsImplicitlyDefined="true" />
-        <PackageReference Include="System.ServiceModel.Syndication" Version="11.0.0" />
+        <PackageReference Include="System.ServiceModel.Syndication" Version="11.0.1" />
     </ItemGroup>
-
     <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
         <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" Version="11.0.0" IsImplicitlyDefined="true" />
         <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" IsImplicitlyDefined="true" />
-        <PackageReference Include="System.ServiceModel.Syndication" Version="11.0.0" />
+        <PackageReference Include="System.ServiceModel.Syndication" Version="11.0.1" />
     </ItemGroup>
-
     <ItemGroup>
         <Compile Update="Properties\Resources.Designer.cs">
             <DesignTime>True</DesignTime>
@@ -64,7 +61,7 @@
     </ItemGroup>
 
     <ItemGroup>
-      <Folder Include="TemplateToken\" />
-      <Folder Include="wwwroot\" />
+        <Folder Include="TemplateToken\" />
+        <Folder Include="wwwroot\" />
     </ItemGroup>
 </Project>

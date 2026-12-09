@@ -448,6 +448,15 @@ namespace Gurux.UI.Components.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0} selected..
+        /// </summary>
+        internal static string RelationshipSelectedCount {
+            get {
+                return ResourceManager.GetString("RelationshipSelectedCount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Drag to resize panels.
         /// </summary>
         internal static string ResizePanels {
@@ -489,6 +498,15 @@ namespace Gurux.UI.Components.Properties {
         internal static string Search {
             get {
                 return ResourceManager.GetString("Search", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An owner callback is required for owner-managed selection..
+        /// </summary>
+        internal static string SelectionOwnerRequired {
+            get {
+                return ResourceManager.GetString("SelectionOwnerRequired", resourceCulture);
             }
         }
         

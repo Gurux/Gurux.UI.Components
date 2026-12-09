@@ -33,10 +33,22 @@ using System.Text.RegularExpressions;
 namespace Gurux.UI.Components.TestDiff;
 
 /// <summary>Compares text tokens or parsed bytes without allocating a quadratic matrix.</summary>
-internal static class GXTextDiffEngine
+internal static partial class GXTextDiffEngine
 {
     /// <summary>Limits token-pair comparisons to bound processing time for repetitive inputs.</summary>
     private const long MaximumWork = 20_000_000;
+
+    /// <summary>Matches separators between hexadecimal byte groups.</summary>
+    [GeneratedRegex(@"[\s:\-]+")]
+    private static partial Regex HexSeparatorRegex();
+
+    /// <summary>Matches words used to align text inputs.</summary>
+    [GeneratedRegex(@"\S+")]
+    private static partial Regex WordRegex();
+
+    /// <summary>Matches words and whitespace for rendering text inputs.</summary>
+    [GeneratedRegex(@"\S+|\s+")]
+    private static partial Regex TextTokenRegex();
 
     /// <summary>Contains encoded comparison markup and the equality result for the selected mode.</summary>
     /// <param name="OriginalHtml">HTML showing removed tokens in the original input.</param>
@@ -81,7 +93,7 @@ internal static class GXTextDiffEngine
             return [];
         }
         var bytes = new List<byte>();
-        foreach (string part in Regex.Split(value.Trim(), @"[\s:\-]+"))
+        foreach (string part in HexSeparatorRegex().Split(value.Trim()))
         {
             if (part.Length == 0)
             {
@@ -94,14 +106,14 @@ internal static class GXTextDiffEngine
             }
             bytes.AddRange(Convert.FromHexString(digits));
         }
-        return bytes.Select(b => b.ToString("X2")).ToArray();
+        return [.. bytes.Select(b => b.ToString("X2"))];
     }
 
     /// <summary>Extracts non-whitespace tokens without changing their text or order.</summary>
     /// <param name="value">Text to tokenize; null is treated as empty.</param>
     /// <returns>The words used to align the two inputs.</returns>
     private static string[] Words(string? value) =>
-        Regex.Matches(value ?? "", @"\S+").Select(m => m.Value).ToArray();
+        [.. WordRegex().Matches(value ?? "").Select(m => m.Value)];
 
     /// <summary>Marks unmatched tokens by recursively aligning the longest common contiguous blocks.</summary>
     /// <param name="left">Tokens from the original input.</param>
@@ -207,7 +219,7 @@ internal static class GXTextDiffEngine
         else
         {
             int index = 0;
-            foreach (Match token in Regex.Matches(text ?? "", @"\S+|\s+"))
+            foreach (Match token in TextTokenRegex().Matches(text ?? ""))
             {
                 bool different = !char.IsWhiteSpace(token.Value[0]) && flags[index++];
                 if (different)

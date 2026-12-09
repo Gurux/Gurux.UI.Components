@@ -93,4 +93,6 @@
   <data name="TextDiffStorageRequired" xml:space="preserve">
     <value>Rekisteröi IGXLocalStorage vertailujen tallentamista varten.</value>
   </data>
+  <data name="RelationshipSelectedCount" xml:space="preserve"><value>{0} valittu.</value></data>
+  <data name="SelectionOwnerRequired" xml:space="preserve"><value>Valinnan muuttamiseen tarvitaan käsittelijä.</value></data>
 </root>

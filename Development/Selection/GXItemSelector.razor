@@ -1,0 +1,73 @@
+@*
+// --------------------------------------------------------------------------
+// Gurux Ltd
+//
+// Copyright (c) Gurux Ltd.
+//
+// This file is part of Gurux Device Framework.
+//
+// Commit: $Format:%H$
+// Date:   $Format:%cI$
+//
+// This software is available under either of the following licenses:
+//
+// 1. GNU General Public License, version 2 only (GPL-2.0-only).
+//    See the LICENSE file included with this distribution.
+//
+// 2. A commercial license granted by Gurux Ltd under a separate written
+//    agreement. Use under this option requires a valid commercial license
+//    and is governed by the terms of that agreement.
+//
+// If you have not obtained a commercial license from Gurux Ltd,
+// use of this software is governed by GPL-2.0-only.
+//
+// Commercial licensing: https://www.gurux.fi/
+//
+// SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+// --------------------------------------------------------------------------
+*@
+
+@* <summary>Displays paged records with stable key-based multiple selection.</summary>
+   <typeparam name="TItem">The record type returned by the application's provider.</typeparam> *@
+@typeparam TItem
+@using System.Globalization
+@using Gurux.UI.Components.Table
+@using Microsoft.AspNetCore.Components.Web.Virtualization
+
+<div class="relationship-selector">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        @if (ButtonContent != null)
+        {
+            <GXMenuControl ReadOnly="@(Disabled || _changing)">
+                @ButtonContent
+            </GXMenuControl>
+        }
+        <span role="status">@string.Format(CultureInfo.CurrentCulture, Text("RelationshipSelectedCount"), _state?.Count ?? 0)</span>
+    </div>
+    <GXTable TItem="TItem" @ref="_table" Context="item" ItemsProvider="GetItemsAsync"
+             Save="false" Filter="true" Immediate="true" ShowAllUsers="false" ShowRemoved="false"
+             CanEdit="false" Menu="false" SelectionMode="SelectionMode.Multiple" ItemKey="ItemKey"
+             CheckedItems="@SelectedItems()" OnChecked="OnCheckedAsync" OnCheckboxDisabled="CheckboxDisabled"
+             @bind-PageSize:get="PageSize" @bind-PageSize:set="SetPageSizeAsync" @bind-CurrentPage="_currentPage">
+        <FilterContent>
+            <GXFh>
+                @FilterContent
+            </GXFh>
+        </FilterContent>
+        <HeaderContent>
+            <th scope="col">
+                @if (HeaderContent != null)
+                {
+                    @HeaderContent
+                }
+                else
+                {
+                    @Properties.Resources.Name
+                }
+            </th>
+        </HeaderContent>
+        <ItemContent>
+            <td>@ItemContent(item)</td>
+        </ItemContent>
+    </GXTable>
+</div>

@@ -282,4 +282,6 @@
   <data name="TextDiffStorageRequired" xml:space="preserve">
     <value>Register IGXLocalStorage to save comparisons.</value>
   </data>
+  <data name="RelationshipSelectedCount" xml:space="preserve"><value>{0} selected.</value></data>
+  <data name="SelectionOwnerRequired" xml:space="preserve"><value>An owner callback is required for owner-managed selection.</value></data>
 </root>

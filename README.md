@@ -59,6 +59,7 @@ partial class. Code-built components document their class in the existing `.cs` 
 | [GXMarkdownView](Development/GXMarkdownView.razor.cs) | Inline Markdown |
 | [GXFeedViewer](Development/GXFeedViewer.razor.cs) | RSS/Atom feeds and same-origin proxies |
 | [GXMap](Development/GXMap.razor.cs) | Markers and proxied map tiles |
+| [GXItemSelector](Development/Selection/GXItemSelector.razor.cs) | Paged selection, provider restrictions, form integration and owner callbacks |
 | [GXTable](Development/Table/GXTable.razor.cs) | Column customization, persistence and row links |
 | [GXMenuBar](Development/GXMenuBar.razor.cs) | Locations, menu IDs, dropdown commands and navigation guards |
 | [GXMenuControl](Development/GXMenuControl.razor.cs) | Declarative dropdowns and policy checks |
@@ -71,6 +72,50 @@ partial class. Code-built components document their class in the existing `.cs` 
 The separately maintained data-view sources have documentation alongside
 [GXViewEditor](Views/GXViewEditor.razor.cs) and [GXViewTable](Views/GXViewTable.razor.cs).
 These sources are outside the current `Development` library project.
+
+## Selecting records
+
+Import `Gurux.UI.Components.Selection` and use `GXItemSelector<TItem>` to display a paged list with checkboxes. Keep selected records in an owner-provided collection and supply a stable, unique `ItemKey`. The standard local-storage registration shown above is required by the table's page-size dropdown. No AMI types, endpoints, roles or services are required.
+
+~~~razor
+@using Gurux.UI.Components.Selection
+@using Microsoft.AspNetCore.Components.Web.Virtualization
+
+<GXItemSelector TItem="int" SelectedItems="@(() => _selected)"
+                ItemKey="@(item => item)" ItemsProvider="ReadItemsAsync">
+    <ItemContent>@context</ItemContent>
+</GXItemSelector>
+
+@code {
+    private readonly List<int> _selected = [];
+
+    private static ValueTask<ItemsProviderResult<int>> ReadItemsAsync(GXRelationshipQuery<int> query)
+    {
+        query.CancellationToken.ThrowIfCancellationRequested();
+        IEnumerable<int> matching = Enumerable.Range(1, 100);
+        if (query.Included != null)
+        {
+            matching = matching.Where(query.Included.Contains);
+        }
+        matching = matching.Where(item => !query.Excluded.Contains(item));
+        int count = matching.Count();
+        return ValueTask.FromResult(new ItemsProviderResult<int>(
+            matching.Skip(query.StartIndex).Take(query.Count).ToArray(), count));
+    }
+}
+~~~
+
+Apply search filters, access checks and the `Included` / `Excluded` identity restrictions **before paging**. Return the matching total, not just the current page length. Initially selected records are displayed first; their opening snapshot keeps row positions stable while selections change. The header checkbox affects only visible rows, retaining hidden selections. Pass `query.CancellationToken` to asynchronous data access.
+
+The component initializes automatically. For asynchronously loaded defaults, set `AutoInitialize="false"` and call `InitializeAsync()` after loading them. Call `RefreshDataAsync()` after changing filter criteria or the collection externally. Call `InitializeAsync()` again when switching to another edit model to capture its new opening snapshot.
+
+Use `HeaderContent`, `ItemContent`, `FilterContent` and `ButtonContent` to customize display. Put application labels in localized resources. `PageSize` supports two-way binding. `SelectionChanged` reports actual identity changes; `OnError` reports rejected mutations, falling back to the optional `IGXNotificationService`. With `OwnerMutates="true"`, supply `OnAdded` and `OnRemoved` to perform changes yourself; failed callbacks restore the original in-memory collection. The component cannot undo external server side effects.
+
+Supply `EditContext` and `RelationshipField` to mark the appropriate form field modified, or use the cascading edit context. Viewing, filtering and paging do not mark the form modified. `ShowAllUserData` merely passes the caller's requested scope to the provider; the application must authorize the control and the endpoint must enforce access.
+
+The AMI client retains `GXRelationshipSelector<TItem>` as an adapter for its administrator controls and shared edit contexts. Script-method request/page DTOs remain in AMI. Local AMI builds prefer the sibling UI checkout; `GuruxUIComponentsProject` can override its path. Builds without that checkout require the new `Gurux.UI.Components` 4.0.2612.901 package to be published first. No package is published by this change.
+
+Run the independent selector suite with `dotnet test Tests/Selection/Selection.Tests.csproj` for .NET 10 and 11.
 
 ## License
 
