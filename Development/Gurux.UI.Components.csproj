@@ -29,14 +29,15 @@
     <!-- ASP.NET versions are managed per target framework. Exclude them from NuGet
          Update All, which otherwise attempts to apply the .NET 11 version to .NET 10.
          Update these explicit versions here when upgrading each target framework. -->
-    <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-        <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.15" IsImplicitlyDefined="true" />
-        <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.15" IsImplicitlyDefined="true" />
-        <PackageReference Include="System.ServiceModel.Syndication" Version="11.0.1" />
-    </ItemGroup>
     <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
         <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" Version="11.0.0" IsImplicitlyDefined="true" />
         <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" IsImplicitlyDefined="true" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+        <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.16" IsImplicitlyDefined="true" />
+        <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.16" IsImplicitlyDefined="true" />
+    </ItemGroup>
+    <ItemGroup>
         <PackageReference Include="System.ServiceModel.Syndication" Version="11.0.1" />
     </ItemGroup>
     <ItemGroup>
